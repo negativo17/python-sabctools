@@ -1,44 +1,52 @@
-%global debug_package %{nil}
 %global srcname sabctools
 
 Name:           python-%{srcname}
-Version:        9.6.3
+Version:        10.5.0
 Release:        1%{?dist}
 Summary:        C implementations of functions for use within SABnzbd
-License:        GPLv2+
+# par2cmdline: GPL-2.0-or-later, ParPar and rapidyenc: CC0-1.0, crcutil: Apache-2.0
+License:        GPL-2.0-or-later AND CC0-1.0 AND Apache-2.0
 URL:            https://github.com/sabnzbd/%{srcname}
 
-Source0:        %{url}/archive/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
+# The bundled libraries are only in the PyPI tarball, not in the GitHub one
+Source0:        https://files.pythonhosted.org/packages/source/s/%{srcname}/%{srcname}-%{version}.tar.gz
 
+BuildRequires:  cmake >= 3.16
 BuildRequires:  gcc
 BuildRequires:  gcc-c++
+BuildRequires:  ninja-build
 BuildRequires:  python3-devel
 BuildRequires:  python3-pytest
-# From tests/requirements.txt:
+# From the test group in pyproject.toml:
 BuildRequires:  python3dist(chardet)
 BuildRequires:  python3dist(portend)
 
 %description
-This module implements three main sets of C implementations that are used within
-SABnzbd:
+This module implements C implementations that are used within SABnzbd:
 
 - yEnc decoding and encoding using SIMD routines
 - CRC32 calculations
 - Non-blocking SSL-socket reading
 - Marking files as sparse
+- Verifying and repairing files with par2
 
 %package -n python3-%{srcname}
 Summary:        %{summary}
 Obsoletes:      python3-sabyenc < 6.0.0
+# See extern/*/.sabctools-hash
+Provides:       bundled(crcutil) = 1.0
+Provides:       bundled(par2cmdline) = 2.0.0^git437d645
+Provides:       bundled(parpar) = 0^gitf4fe1ce
+Provides:       bundled(rapidyenc) = 0^gitd223ecc
 
 %description -n python3-%{srcname}
-This module implements three main sets of C implementations that are used within
-SABnzbd:
+This module implements C implementations that are used within SABnzbd:
 
 - yEnc decoding and encoding using SIMD routines
 - CRC32 calculations
 - Non-blocking SSL-socket reading
 - Marking files as sparse
+- Verifying and repairing files with par2
 
 %prep
 %autosetup -p1 -n %{srcname}-%{version}
@@ -47,7 +55,7 @@ SABnzbd:
 %pyproject_buildrequires
 
 %build
-%pyproject_wheel
+%pyproject_wheel -C install.strip=false
 
 %install
 %pyproject_install
@@ -56,10 +64,15 @@ SABnzbd:
 %check
 %pytest
 
-%files -n  python3-%{srcname} -f %{pyproject_files}
+%files -n python3-%{srcname} -f %{pyproject_files}
+%license extern/par2cmdline/COPYING extern/rapidyenc/crcutil-1.0/LICENSE
 %doc README.md
 
 %changelog
+* Sat Dec 26 2026 Simone Caronni <negativo17@gmail.com> - 10.5.0-1
+- Update to 10.5.0.
+- Update license, enable debuginfo.
+
 * Wed Sep 09 2026 Simone Caronni <negativo17@gmail.com> - 9.6.3-1
 - Update to 9.7.1.
 
